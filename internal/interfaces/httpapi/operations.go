@@ -69,30 +69,28 @@ func (o *operations) ListOrganizations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer := gen.OrganizationList{Organizations: make([]gen.Organization, 0, len(listed))}
-	for _, o := range listed {
-		answer.Organizations = append(answer.Organizations, organization(o))
+	for _, held := range listed {
+		answer.Organizations = append(answer.Organizations, organization(held))
 	}
 	writeJSON(w, http.StatusOK, answer)
 }
 
-func organization(o domain.OrganizationRole) gen.Organization {
-	return gen.Organization{Id: o.Organization.ID, Name: o.Organization.Name, Role: gen.RoleOrNone(o.Role)}
+func organization(held domain.OrganizationRole) gen.Organization {
+	return gen.Organization{Id: held.Organization.ID, Name: held.Organization.Name, Role: gen.RoleOrNone(held.Role)}
 }
 
 // GetRole answers the role question about the caller of an internal token. The question about a
 // principal named by a deployable with a workload token arrives with ticket T10.
 func (o *operations) GetRole(w http.ResponseWriter, r *http.Request, params gen.GetRoleParams) {
-	if params.Principal != nil {
+	// The generated binding checks neither the kind's enumeration nor the identifier's pattern.
+	scope, err := domain.ParseScope(string(params.Kind), params.Scope)
+	if err != nil || params.Principal != nil {
 		invalid(w, r)
 		return
 	}
 	caller, _ := tokens.InternalFrom(r.Context())
-	answer, err := o.answers.Role(r.Context(), caller.Principal, string(params.Kind), params.Scope)
-	switch {
-	case errors.Is(err, domain.ErrInvalidKind):
-		invalid(w, r)
-		return
-	case err != nil:
+	answer, err := o.answers.Role(r.Context(), caller.Principal, scope)
+	if err != nil {
 		unavailable(w, r)
 		return
 	}
