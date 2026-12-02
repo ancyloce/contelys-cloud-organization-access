@@ -36,6 +36,7 @@ import (
 
 	"github.com/ancyloce/contelys-cloud-organization-access/internal/application/answers"
 	"github.com/ancyloce/contelys-cloud-organization-access/internal/application/organizations"
+	"github.com/ancyloce/contelys-cloud-organization-access/internal/infrastructure/clients/identity"
 	"github.com/ancyloce/contelys-cloud-organization-access/internal/infrastructure/kafka"
 	"github.com/ancyloce/contelys-cloud-organization-access/internal/infrastructure/postgres"
 	"github.com/ancyloce/contelys-cloud-organization-access/internal/interfaces/httpapi"
@@ -149,9 +150,13 @@ func serve(ctx context.Context, args []string, out io.Writer) int {
 	client := internalClient(authority, s.Internal.URL)
 	keys := strings.TrimRight(s.Internal.URL, "/") + "/identity/internal/v1/keys"
 	verifier := tokens.New(tokens.Options{KeySet: keys, Client: client, Deployable: slug})
-	identity := watch(ctx, func(ctx context.Context) error { return fetchKeySet(ctx, client, keys) })
+	identityClient, err := identity.New(s.Internal.URL, client)
+	if err != nil {
+		logger.Error("the client of Identity cannot be configured", "error", err)
+		return 1
+	}
 	started := newOutcome(errNotStarted)
-	router := httpapi.New(httpapi.Options{
+	router, err := httpapi.New(httpapi.Options{
 		Applied: func() (string, string) {
 			snapshot := store.Current()
 			return snapshot.Revision, snapshot.Digest
@@ -160,7 +165,7 @@ func serve(ctx context.Context, args []string, out io.Writer) int {
 			{Name: "database", Required: true, Run: database.Readable},
 			{Name: "migrations", Required: true, Run: database.Migrated},
 			{Name: "key_set", Required: true, Run: verifier.Check},
-			{Name: "identity", Run: identity},
+			{Name: "identity", Run: watch(ctx, identityClient.Reachable)},
 			{Name: "kafka", Run: watch(ctx, brokers.Reachable)},
 			{Name: "relay", Run: relay.Check},
 			{Name: "jobs", Run: started.check},
@@ -172,6 +177,10 @@ func serve(ctx context.Context, args []string, out io.Writer) int {
 		Organizations: organizations.New(database),
 		Answers:       answers.New(database),
 	})
+	if err != nil {
+		logger.Error("the routes cannot be served", "error", err)
+		return 1
+	}
 
 	// The relay and the jobs start once Organization Access's and the library's migrations have
 	// applied, and stop before serve returns.

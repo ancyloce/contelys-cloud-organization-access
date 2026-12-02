@@ -2,10 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"net/http"
 	"sync"
 	"time"
 )
@@ -64,32 +61,4 @@ func watch(ctx context.Context, probe func(context.Context) error) func(context.
 		}
 	}()
 	return last.check
-}
-
-// fetchKeySet asks Identity for its key set through Edge's internal listener and checks that it
-// holds a key: the probe of the signal identity, which never takes the instance out of routing.
-// The required check key_set is the verifier's own, which holds the keys that verify tokens.
-func fetchKeySet(ctx context.Context, client *http.Client, keys string) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, keys, nil)
-	if err != nil {
-		return err
-	}
-	response, err := client.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("the key set answered %d", response.StatusCode)
-	}
-	var set struct {
-		Keys []json.RawMessage `json:"keys"`
-	}
-	if err := json.NewDecoder(response.Body).Decode(&set); err != nil {
-		return fmt.Errorf("the key set: %w", err)
-	}
-	if len(set.Keys) == 0 {
-		return errors.New("the key set holds no key")
-	}
-	return nil
 }
