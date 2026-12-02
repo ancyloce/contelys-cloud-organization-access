@@ -28,18 +28,13 @@ type Service struct {
 // New returns the role question over store.
 func New(store Store) *Service { return &Service{store: store} }
 
-// Role answers which role principal holds on the scope of kind. It answers
-// organizations.ErrInvalidKind for a kind that does not exist. A project or a site has no answer
-// until Projects and Sites register their scopes (ticket T07), so the answer about one is None.
-func (s *Service) Role(ctx context.Context, principal, kind, scope string) (organizations.Answer, error) {
-	k, err := organizations.ParseScopeKind(kind)
-	if err != nil {
-		return organizations.Answer{}, err
-	}
-	if k != organizations.OrganizationScope {
+// Role answers which role principal holds on scope. A project or a site has no answer until
+// Projects and Sites register their scopes (ticket T07), so the answer about one is None.
+func (s *Service) Role(ctx context.Context, principal string, scope organizations.Scope) (organizations.Answer, error) {
+	if scope.Kind != organizations.OrganizationScope {
 		return organizations.NoAnswer(time.Now()), nil
 	}
-	member, role, err := s.store.MemberOf(ctx, scope, principal)
+	member, role, err := s.store.MemberOf(ctx, scope.ID, principal)
 	if errors.Is(err, ErrNoMember) {
 		return organizations.NoAnswer(time.Now()), nil
 	}
