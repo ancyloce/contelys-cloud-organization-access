@@ -1,0 +1,13 @@
+# The server stubs of Organization Access's contract on the standard library's router. The shared
+# operation of ADR 0068 is left out: the shared service library serves it (Organization Access ADR
+# 0003, "Module and tree").
+package: gen
+output: gen/organization-access.gen.go
+generate:
+  models: true
+  std-http-server: true
+output-options:
+  exclude-operation-ids:
+    - installMinimumAuthorityVersion
+import-mapping:
+  ../shared/problem.yaml: "-"

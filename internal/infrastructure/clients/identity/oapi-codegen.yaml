@@ -1,0 +1,15 @@
+# The client of Identity's operations that Organization Access calls, generated from Identity's
+# contract in the contracts module (Organization Access ADR 0003, "Code generation"): the key set,
+# which the readiness signal identity reads. Ticket T11 adds lookUpPrincipals. Identity's contract
+# refers to the shared problem body, whose fields its IdentityProblem merges, so the shared file maps
+# to this package.
+package: gen
+generate:
+  client: true
+  models: true
+output-options:
+  include-operation-ids:
+    - getKeys
+import-mapping:
+  ../shared/problem.yaml: "-"
+output: gen/identity.gen.go
