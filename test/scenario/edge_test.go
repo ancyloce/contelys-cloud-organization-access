@@ -58,6 +58,13 @@ func (l *internalListener) local() string {
 	return "https://127.0.0.1:" + strconv.Itoa(l.port)
 }
 
+// client calls local, verifying the listener's certificate against the run's authority.
+func (l *internalListener) client() *http.Client {
+	return &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{RootCAs: env.ca.Pool(), ServerName: hostGateway},
+	}}
+}
+
 // stop closes the listener, so that Identity cannot be reached behind it.
 func (l *internalListener) stop() {
 	l.stopOnce.Do(func() { l.server.Close() })

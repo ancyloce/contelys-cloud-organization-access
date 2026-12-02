@@ -13,7 +13,8 @@ import (
 
 // Readiness means that the database can be read, the migrations are at the expected version and
 // the key set is established (spec, "Deployment and operations"). Each takes the instance out of
-// routing. Identity, Kafka and the outbox relay are reported, each as its own signal, and never do.
+// routing. Identity, Kafka, the outbox relay and the running jobs are reported, each as its own
+// signal, and never do.
 func TestAnInstanceWithItsDatabaseReportsReady(t *testing.T) {
 	n := start(t, defaults(t, startInternalListener(t)))
 
@@ -24,7 +25,7 @@ func TestAnInstanceWithItsDatabaseReportsReady(t *testing.T) {
 			t.Errorf("check %s: ok %v, required %v; want a required check that passes", name, ok, required)
 		}
 	}
-	for _, name := range []string{"identity", "kafka", "relay"} {
+	for _, name := range []string{"identity", "kafka", "relay", "jobs"} {
 		if _, required := answer.check(t, name); required {
 			t.Errorf("signal %s is required; want a signal that leaves the instance in routing", name)
 		}

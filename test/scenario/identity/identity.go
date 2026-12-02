@@ -1,3 +1,5 @@
+//go:build scenario
+
 // Package identity is the scenarios' fake of Identity, on the server interface generated from
 // Identity's contract into gen/ (Organization Access ADR 0003, "Test seams"). It signs internal
 // tokens and workload tokens with one Ed25519 key, which its key set publishes, issues workload

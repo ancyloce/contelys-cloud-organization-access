@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -181,7 +182,8 @@ func TestTheRoleQuestionAnswersTheCreatorAndAnyOtherPrincipal(t *testing.T) {
 }
 
 // The role question refuses what its contract does not allow: a kind of scope that does not exist,
-// and a principal named by a caller with an internal token, who can ask only about itself.
+// a scope identifier outside the pattern of ScopeId, 1 to 64 letters, digits and hyphens, and a
+// principal named by a caller with an internal token, who can ask only about itself.
 func TestTheRoleQuestionRefusesWhatItsContractDoesNotAllow(t *testing.T) {
 	edge := startInternalListener(t)
 	n := start(t, defaults(t, edge))
@@ -191,6 +193,15 @@ func TestTheRoleQuestionRefusesWhatItsContractDoesNotAllow(t *testing.T) {
 
 	n.call(t, request{method: http.MethodGet, path: "/internal/v1/role?kind=galaxy&scope=" + created.ID, token: token}).
 		refused(t, http.StatusBadRequest, "invalid_request")
+	for _, scope := range []string{"", strings.Repeat("a", 65), "acme_1"} {
+		n.call(t, request{method: http.MethodGet, path: "/internal/v1/role?kind=organization&scope=" + scope, token: token}).
+			refused(t, http.StatusBadRequest, "invalid_request")
+	}
+	var longest roleAnswer
+	n.role(t, token, strings.Repeat("a", 64)).decode(t, http.StatusOK, &longest)
+	if longest.Role != "none" {
+		t.Errorf("the answer about a scope of 64 characters is %q, want none", longest.Role)
+	}
 	n.call(t, request{method: http.MethodGet, path: "/internal/v1/role?kind=organization&scope=" + created.ID + "&principal=principal-asker", token: token}).
 		refused(t, http.StatusBadRequest, "invalid_request")
 }

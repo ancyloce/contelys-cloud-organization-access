@@ -43,13 +43,14 @@ var outside = map[string][]string{
 	// runtime, and the problem body takes its correlation ID from OpenTelemetry's trace, on which
 	// the shared library's telemetry is built.
 	"interfaces": {sharedLibrary, "github.com/oapi-codegen/runtime", "go.opentelemetry.io/otel/trace"},
-	// The drivers and the clients of infrastructure products.
+	// The drivers, the clients of infrastructure products and generated client code.
 	"infrastructure": {
 		sharedLibrary,
 		"github.com/jackc/pgx/v5",
 		"github.com/pressly/goose/v3",
 		"github.com/twmb/franz-go",
 		"google.golang.org/protobuf",
+		"github.com/oapi-codegen/runtime",
 	},
 }
 

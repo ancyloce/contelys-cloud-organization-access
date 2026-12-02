@@ -4,11 +4,9 @@ package scenario
 
 import (
 	"bytes"
-	"crypto/tls"
 	"encoding/json"
 	"net/http"
 	"testing"
-	"time"
 )
 
 // registerScope is built by ticket T07. A call that its workload token admits reaches it, and is
@@ -68,10 +66,7 @@ func (l *internalListener) workloadToken(t *testing.T, caller, secret, target st
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.SetBasicAuth(caller, secret)
-	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{RootCAs: env.ca.Pool(), ServerName: hostGateway},
-	}}
-	response, err := client.Do(req)
+	response, err := l.client().Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
