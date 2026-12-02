@@ -15,12 +15,17 @@ var (
 	// ErrInvalidName is a name that is empty, longer than nameLimit characters, or holds a
 	// control character.
 	ErrInvalidName = errors.New("organizations: the name is empty, too long, or holds a control character")
-	// ErrInvalidKind is a kind of scope other than organization, project and site.
-	ErrInvalidKind = errors.New("organizations: the kind of scope is not organization, project or site")
+	// ErrInvalidScope is a scope whose kind is not organization, project or site, or whose
+	// identifier is not 1 to scopeIDLimit letters, digits and hyphens.
+	ErrInvalidScope = errors.New("organizations: the scope's kind is not organization, project or site, or its identifier is malformed")
 )
 
-// nameLimit is the most characters that an organization's name holds.
-const nameLimit = 255
+const (
+	// nameLimit is the most characters that an organization's name holds.
+	nameLimit = 255
+	// scopeIDLimit is the most characters that a scope's identifier holds.
+	scopeIDLimit = 64
+)
 
 // AnswerValidity is how long a role answer may be used for reads (ADR 0031).
 const AnswerValidity = 60 * time.Second
@@ -52,19 +57,37 @@ const (
 	SiteScope         ScopeKind = "site"
 )
 
-// ParseScopeKind is the kind that s names, or ErrInvalidKind.
-func ParseScopeKind(s string) (ScopeKind, error) {
-	switch k := ScopeKind(s); k {
-	case OrganizationScope, ProjectScope, SiteScope:
-		return k, nil
-	}
-	return "", ErrInvalidKind
-}
-
 // Scope is an organization, a project or a site, as the thing a role is held on.
 type Scope struct {
 	Kind ScopeKind
-	ID   string
+	// ID is the organization's identifier, or the one that Projects or Sites gave the project or
+	// the site: opaque, and compared as a string.
+	ID string
+}
+
+// ParseScope is the scope of the kind that kind names with the identifier id, or ErrInvalidScope.
+func ParseScope(kind, id string) (Scope, error) {
+	switch k := ScopeKind(kind); k {
+	case OrganizationScope, ProjectScope, SiteScope:
+		if validScopeID(id) {
+			return Scope{Kind: k, ID: id}, nil
+		}
+	}
+	return Scope{}, ErrInvalidScope
+}
+
+// validScopeID holds 1 to scopeIDLimit ASCII letters, digits and hyphens, as the contract's
+// ScopeId gives an identifier.
+func validScopeID(id string) bool {
+	if id == "" || len(id) > scopeIDLimit {
+		return false
+	}
+	for _, r := range id {
+		if !(r == '-' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') {
+			return false
+		}
+	}
+	return true
 }
 
 // State is the state of a membership. A member that is no longer active holds no role that counts,
