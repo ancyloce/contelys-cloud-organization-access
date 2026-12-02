@@ -1,0 +1,9 @@
+# The Go types of Organization Access's event family, generated from the contracts module by buf
+# with protoc-gen-go at pinned versions, and committed under gen/ (Organization Access ADR 0003).
+version: v2
+plugins:
+  - local: ["go", "run", "google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12"]
+    out: .
+    opt:
+      - Mcontelys/organization_access/v1/organization.proto=github.com/ancyloce/contelys-cloud-organization-access/internal/infrastructure/events/gen
+      - module=github.com/ancyloce/contelys-cloud-organization-access/internal/infrastructure/events
