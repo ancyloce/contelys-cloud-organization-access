@@ -102,7 +102,7 @@ func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) error {
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
-SELECT o.id, o.name, o.revision, COALESCE(r.role, 'none')::text AS role
+SELECT o.id, o.name, o.revision, r.role
 FROM member m
 JOIN organization o ON o.id = m.organization_id
 LEFT JOIN role r ON r.organization_id = m.organization_id AND r.principal_id = m.principal_id
@@ -115,7 +115,7 @@ type ListOrganizationsRow struct {
 	ID       string
 	Name     string
 	Revision int64
-	Role     string
+	Role     pgtype.Text
 }
 
 func (q *Queries) ListOrganizations(ctx context.Context, principalID string) ([]ListOrganizationsRow, error) {

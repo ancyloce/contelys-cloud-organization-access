@@ -100,7 +100,7 @@ func (d *Database) List(ctx context.Context, principal string) ([]domain.Organiz
 	listed := make([]domain.OrganizationRole, 0, len(rows))
 	for _, row := range rows {
 		listed = append(listed, domain.OrganizationRole{
-			Organization: domain.Organization{ID: row.ID, Name: row.Name, Revision: row.Revision}, Role: domain.Role(row.Role),
+			Organization: domain.Organization{ID: row.ID, Name: row.Name, Revision: row.Revision}, Role: roleOf(row.Role),
 		})
 	}
 	return listed, nil
@@ -119,7 +119,16 @@ func (d *Database) MemberOf(ctx context.Context, organization, principal string)
 	return domain.Member{
 		Organization: organization, Principal: principal, Membership: row.MembershipID, State: domain.State(row.State),
 		AuthorityVersion: row.AuthorityVersion, Revision: row.Revision,
-	}, domain.Role(row.Role), nil
+	}, roleOf(row.Role), nil
+}
+
+// roleOf is the role that a member's row of the table role holds on its organization, or None
+// where it has none and the query's outer join gives NULL.
+func roleOf(role pgtype.Text) domain.Role {
+	if !role.Valid {
+		return domain.None
+	}
+	return domain.Role(role.String)
 }
 
 // optional is s as a nullable column, NULL when it is empty.

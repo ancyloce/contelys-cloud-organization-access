@@ -15,7 +15,7 @@ INSERT INTO audit (organization_id, actor_principal, action, target_principal, o
 VALUES (@organization_id, @actor_principal, @action, sqlc.narg('target_principal'), sqlc.narg('operation_id'));
 
 -- name: ListOrganizations :many
-SELECT o.id, o.name, o.revision, COALESCE(r.role, 'none')::text AS role
+SELECT o.id, o.name, o.revision, r.role
 FROM member m
 JOIN organization o ON o.id = m.organization_id
 LEFT JOIN role r ON r.organization_id = m.organization_id AND r.principal_id = m.principal_id
