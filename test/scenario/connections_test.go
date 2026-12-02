@@ -97,18 +97,45 @@ func TestACallPastItsDeadlineFailsAtOnce(t *testing.T) {
 	edge := startInternalListener(t)
 	n := start(t, defaults(t, edge))
 	n.ready(t)
-	// Identity rotates its key well after Organization Access fetched the key set to become ready:
-	// within a second of a fetch, the shared service library refuses a token with an unknown key
-	// without fetching again, so that invented keys cannot flood Identity.
-	time.Sleep(1500 * time.Millisecond)
 	edge.identity.Stall(true)
 	edge.identity.Rotate()
-
-	began := time.Now()
-	n.callWithin(t, request{method: http.MethodGet, path: organizationsPath, token: edge.identity.Internal("principal-deadline", 1)}, time.Minute).
-		refused(t, http.StatusServiceUnavailable, "unavailable")
-
-	if took := time.Since(began); took > 6*time.Second {
-		t.Errorf("the request was refused after %s, want once the call's deadline has passed", took)
+	call := request{method: http.MethodGet, path: organizationsPath, token: edge.identity.Internal("principal-deadline", 1)}
+	type timed struct {
+		answer answer
+		took   time.Duration
 	}
+
+	// Organization Access fetched the key set to become ready. For a second after a fetch ends, the
+	// shared service library refuses a token with an unknown key as token_invalid without fetching
+	// again, so that invented keys cannot flood Identity. The first call after that second makes it
+	// fetch, and waits on Identity, which never answers.
+	refetching := poll(t, 10*time.Second, 100*time.Millisecond, func() (timed, bool) {
+		began := time.Now()
+		c := timed{answer: n.callWithin(t, call, time.Minute)}
+		c.took = time.Since(began)
+		if c.answer.status == http.StatusUnauthorized {
+			c.answer.refused(t, http.StatusUnauthorized, "token_invalid")
+			return c, false
+		}
+		return c, true
+	}, func(last timed) string {
+		return fmt.Sprintf("Organization Access never fetched the key set again: the last answer was %s", last.answer)
+	})
+
+	// The call waited on Identity, unlike the 503 that the library gives at once for a second after
+	// a failed fetch, and was refused once the fetch's deadline had passed.
+	refetching.answer.refused(t, http.StatusServiceUnavailable, "unavailable")
+	if refetching.took < time.Second || refetching.took > 6*time.Second {
+		t.Errorf("the call that fetched the key set was refused after %s, want after it waited on Identity until its deadline", refetching.took)
+	}
+
+	// Once Identity answers again, the library fetches the key set with the rotated key, and the
+	// token that it signs is accepted.
+	edge.identity.Stall(false)
+	poll(t, 10*time.Second, 100*time.Millisecond, func() (answer, bool) {
+		a := n.callWithin(t, call, time.Minute)
+		return a, a.status == http.StatusOK
+	}, func(last answer) string {
+		return fmt.Sprintf("the token signed with the rotated key was never accepted: the last answer was %s", last)
+	})
 }
