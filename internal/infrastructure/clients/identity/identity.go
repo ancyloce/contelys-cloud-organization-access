@@ -1,6 +1,6 @@
 // Package identity is Organization Access's client of Identity, generated from Identity's contract
-// into gen/ (Organization Access ADR 0003). Edge's internal listener addresses Identity by its slug,
-// so the client's base address is the listener's followed by /identity.
+// into gen/ (Organization Access ADR 0003). Edge's internal listener addresses Identity by its
+// slug, so the client's base address is the listener's followed by /identity.
 package identity
 
 import (
@@ -28,9 +28,10 @@ func New(internalURL string, client *http.Client) (*Client, error) {
 	return &Client{api: api}, nil
 }
 
-// Reachable reports whether Identity answers through the internal listener with a key set that holds
-// a key: the probe of the readiness signal identity, which never takes the instance out of routing.
-// The required check key_set is the token verifier's own, which holds the keys that verify tokens.
+// Reachable reports whether Identity answers through the internal listener with a key set that
+// holds a key: the probe of the readiness signal identity, which never takes the instance out of
+// routing. The required check key_set is the token verifier's own, which holds the keys that verify
+// tokens.
 func (c *Client) Reachable(ctx context.Context) error {
 	answer, err := c.api.GetKeysWithResponse(ctx)
 	if err != nil {

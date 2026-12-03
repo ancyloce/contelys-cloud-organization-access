@@ -1,12 +1,12 @@
 //go:build layers
 
 // Package layers is the check of the layers' imports that lint runs (Organization Access ADR 0003,
-// which takes it from Identity ADR 0009). It reads go list -json ./... and refuses every import that
-// the table under "Layers" of the layout standard does not allow: an import points inward only,
-// toward domain/; domain/ and application/ import nothing from outside the module but the standard
-// library; and interfaces/ and infrastructure/ import from outside the module only the modules that
-// the table gives each, which outside lists. The composition root under cmd/ and the tests under
-// test/ may import every layer.
+// which takes it from Identity ADR 0009). It reads go list -json ./... and refuses every import
+// that the table under "Layers" of the layout standard does not allow: an import points inward
+// only, toward domain/; domain/ and application/ import nothing from outside the module but the
+// standard library; and interfaces/ and infrastructure/ import from outside the module only the
+// modules that the table gives each, which outside lists. The composition root under cmd/ and the
+// tests under test/ may import every layer.
 package layers
 
 import (
@@ -34,8 +34,8 @@ var inward = map[string][]string{
 // sharedLibrary is the shared service library, which both outer layers may import.
 const sharedLibrary = "github.com/ancyloce/contelys-cloud-libs-service"
 
-// outside lists, for each outer layer, the modules from outside Organization Access's module that it
-// may import: the shipped libraries of Organization Access ADR 0003, each in the layer that the
+// outside lists, for each outer layer, the modules from outside Organization Access's module that
+// it may import: the shipped libraries of Organization Access ADR 0003, each in the layer that the
 // table under "Layers" gives its kind. A library that Organization Access adds is placed here, in
 // its layer, with the ticket that adds it.
 var outside = map[string][]string{

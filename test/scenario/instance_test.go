@@ -390,7 +390,8 @@ func (a answer) refused(t *testing.T, status int, code string) problem {
 	return p
 }
 
-// decode reads the answer's JSON body into value, and fails the scenario unless status is the answer's.
+// decode reads the answer's JSON body into value, and fails the scenario unless status is the
+// answer's.
 func (a answer) decode(t *testing.T, status int, value any) {
 	t.Helper()
 	if a.status != status {

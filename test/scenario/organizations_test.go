@@ -68,10 +68,10 @@ func (n *instance) role(t *testing.T, token, organization string) answer {
 	return n.call(t, request{method: http.MethodGet, path: "/internal/v1/role?kind=organization&scope=" + organization, token: token})
 }
 
-// O01: a signed-in principal creates an organization, and becomes its Owner, as the list and the role
-// answer show. The audit record is written in the transaction of the change, and
-// OrganizationCreated and MemberJoined reach the topic, keyed by the organization's identifier, each
-// with a ce_id.
+// O01: a signed-in principal creates an organization, and becomes its Owner, as the list and the
+// role answer show. The audit record is written in the transaction of the change, and
+// OrganizationCreated and MemberJoined reach the topic, keyed by the organization's identifier,
+// each with a ce_id.
 func TestASignedInPrincipalCreatesAnOrganization(t *testing.T) {
 	edge := startInternalListener(t)
 	s := defaults(t, edge)
@@ -207,8 +207,8 @@ func TestTheRoleQuestionRefusesWhatItsContractDoesNotAllow(t *testing.T) {
 }
 
 // O22 and the four answers of ADR 0062: a creation without a key, or with a key that is not a UUID,
-// is refused; a repeat with the same key and body gets the first answer and creates nothing more; the
-// same key with another body is refused; and a repeat while the first request runs is refused.
+// is refused; a repeat with the same key and body gets the first answer and creates nothing more;
+// the same key with another body is refused; and a repeat while the first request runs is refused.
 func TestCreatingAnOrganizationGivesTheFourAnswersOfIdempotency(t *testing.T) {
 	edge := startInternalListener(t)
 	s := defaults(t, edge)
